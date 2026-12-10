@@ -72,10 +72,40 @@ export default function RelatoriosPdf({ vendas, filters, companyLogoUrl }: Relat
     const totalVendas = vendas.reduce((total, venda) => total + Number(venda.total), 0);
 
     useEffect(() => {
-        if (printStarted.current) return;
-        printStarted.current = true;
-        window.print();
-    }, []);
+        const printReport = () => {
+            if (printStarted.current) return;
+            printStarted.current = true;
+            window.print();
+        };
+
+        if (!companyLogoUrl) {
+            printReport();
+            return;
+        }
+
+        const logoImage = document.querySelector<HTMLImageElement>('.relatorio-print-root img');
+        if (!logoImage || logoImage.complete) {
+            if (logoImage && logoImage.naturalWidth === 0) {
+                console.error('Não foi possível carregar a logo da empresa para o relatório.');
+            }
+            printReport();
+            return;
+        }
+
+        const handleLogoLoad = () => printReport();
+        const handleLogoError = () => {
+            console.error('Não foi possível carregar a logo da empresa para o relatório.');
+            printReport();
+        };
+
+        logoImage.addEventListener('load', handleLogoLoad, { once: true });
+        logoImage.addEventListener('error', handleLogoError, { once: true });
+
+        return () => {
+            logoImage.removeEventListener('load', handleLogoLoad);
+            logoImage.removeEventListener('error', handleLogoError);
+        };
+    }, [companyLogoUrl]);
 
     return (
         <>
